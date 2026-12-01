@@ -1349,6 +1349,26 @@
     </div>
   </div>
 </div>
+<!-- MODAL TOP 10 -->
+
+<div id="modalTop10" class="modal oculto" onclick="cerrarTop10(event)">
+  <div class="modal-contenido" onclick="event.stopPropagation()">
+    <button
+      class="modal-cerrar"
+      type="button"
+      onclick="cerrarTop10()"
+      aria-label="Cerrar"
+    >
+      ×
+    </button>
+
+    <img
+      class="modal-imagen"
+      src="https://lh3.googleusercontent.com/d/1loYR8QVkOcNcHv4tLcm-h14hAlGkuVpx"
+      alt="Ranking completo TOP 10"
+    >
+  </div>
+</div>
 
 <script>
 /* =========================================================
@@ -1486,7 +1506,12 @@ function cerrarTop100(event) {
   document.getElementById("modalTop100").classList.add("oculto");
 }
 function abrirTop10() {
-  window.open(URL_TOP10, "_blank", "noopener,noreferrer");
+  document.getElementById("modalTop10").classList.remove("oculto");
+}
+
+function cerrarTop10(event) {
+  if (event && event.target !== event.currentTarget) return;
+  document.getElementById("modalTop10").classList.add("oculto");
 }
 
 /* =========================================================
