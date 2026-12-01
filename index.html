@@ -2011,10 +2011,10 @@ function cambiarMetodoEntrega() {
   formulario.innerHTML = "";
   mensaje.innerHTML = "";
 
-  if (metodoEntregaSeleccionado !== "RETIRO" && cantidad < 10) {
+  if (metodoEntregaSeleccionado !== "RETIRO" && cantidad < 5) {
     formulario.innerHTML = `
       <div class="mensaje error">
-        Para utilizar un método de envío necesitás seleccionar al menos 10 boosters.
+        Para utilizar un método de envío necesitás seleccionar al menos 5 boosters.
         Podés elegir retiro personalmente.
       </div>
     `;
@@ -2497,10 +2497,10 @@ async function confirmarPedido() {
 
     if (
       metodoEntregaSeleccionado !== "RETIRO" &&
-      calcularCantidadBoosters() < 10
+      calcularCantidadBoosters() < 5
     ) {
       throw new Error(
-        "Para realizar un envío necesitás seleccionar al menos 10 boosters."
+        "Para realizar un envío necesitás seleccionar al menos 5 boosters."
       );
     }
 
