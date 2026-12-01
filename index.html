@@ -1080,12 +1080,12 @@
 
           <div class="ranking-contenido">
 
-            <iframe
+            <img
               class="ranking-pdf-vista"
-              src="https://drive.google.com/file/d/1Wp4xBSmaHsFjyJ1Y0TLArC1JgB4bNmgW/preview"
+              src="ranking-top100-pagina-1.png"
+              alt="Primera página del ranking mensual TOP 100"
               loading="lazy"
-              title="Vista previa del ranking mensual TOP 100"
-            ></iframe>
+            >
 
            <button
              class="btn-principal ranking-boton ranking-boton-semanal"
@@ -1327,6 +1327,28 @@
     >
   </div>
 </div>
+<!-- MODAL TOP 100 -->
+
+<div id="modalTop100" class="modal oculto" onclick="cerrarTop100(event)">
+  <div class="modal-contenido" onclick="event.stopPropagation()">
+    <button
+      class="modal-cerrar"
+      type="button"
+      onclick="cerrarTop100()"
+      aria-label="Cerrar"
+    >
+      ×
+    </button>
+
+    <div class="modal-ranking-paginas">
+      <img src="ranking-top100-pagina-1.png" alt="Ranking TOP 100 - página 1" loading="lazy">
+      <img src="ranking-top100-pagina-2.png" alt="Ranking TOP 100 - página 2" loading="lazy">
+      <img src="ranking-top100-pagina-3.png" alt="Ranking TOP 100 - página 3" loading="lazy">
+      <img src="ranking-top100-pagina-4.png" alt="Ranking TOP 100 - página 4" loading="lazy">
+      <img src="ranking-top100-pagina-5.png" alt="Ranking TOP 100 - página 5" loading="lazy">
+    </div>
+  </div>
+</div>
 
 <script>
 /* =========================================================
@@ -1456,7 +1478,12 @@ function cerrarReglamento(event) {
 }
 
 function abrirTop100() {
-  window.open(URL_TOP100, "_blank", "noopener,noreferrer");
+  document.getElementById("modalTop100").classList.remove("oculto");
+}
+
+function cerrarTop100(event) {
+  if (event && event.target !== event.currentTarget) return;
+  document.getElementById("modalTop100").classList.add("oculto");
 }
 function abrirTop10() {
   window.open(URL_TOP10, "_blank", "noopener,noreferrer");
