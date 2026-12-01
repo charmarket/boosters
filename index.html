@@ -948,6 +948,47 @@
 .inicio-columnas .inicio-tarjeta-contenido {
   background: transparent;
 }  
+
+
+/* =================================================
+   UNIFICAR TOP 10 Y TOP 100 EN UN SOLO MARCO
+================================================= */
+
+.ranking-columnas {
+  background: #ffffff;
+  border: 1px solid var(--borde);
+  border-radius: 16px;
+  box-shadow: 0 5px 18px rgba(60, 35, 15, .05);
+  padding: 18px;
+  gap: 22px;
+  align-items: stretch;
+}
+
+/* Quitar los cuadros individuales */
+.ranking-columnas > .ranking-tarjeta {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+/* Hacer que ambos rankings ocupen su espacio */
+.ranking-columnas > .ranking-semanal {
+  width: 100%;
+  max-width: 100%;
+  justify-self: stretch;
+  align-self: stretch;
+}
+
+/* Mantener el TOP 100 dentro del marco compartido */
+.ranking-columnas > .ranking-mensual {
+  width: 100%;
+  min-width: 0;
+}
+
+/* Evitar fondos individuales en el contenido */
+.ranking-columnas .ranking-contenido {
+  background: transparent;
+}
     
   </style>
 </head>
