@@ -2011,16 +2011,6 @@ function cambiarMetodoEntrega() {
   formulario.innerHTML = "";
   mensaje.innerHTML = "";
 
-  if (metodoEntregaSeleccionado !== "RETIRO" && cantidad < 5) {
-    formulario.innerHTML = `
-      <div class="mensaje error">
-        Para utilizar un método de envío necesitás seleccionar al menos 5 boosters.
-        Podés elegir retiro personalmente.
-      </div>
-    `;
-    return;
-  }
-
   if (metodoEntregaSeleccionado === "RETIRO") {
     formularioRetiro();
   } else if (metodoEntregaSeleccionado === "MOTO") {
@@ -2493,15 +2483,6 @@ async function confirmarPedido() {
 
     if (!carrito.length) {
       throw new Error("El carrito está vacío.");
-    }
-
-    if (
-      metodoEntregaSeleccionado !== "RETIRO" &&
-      calcularCantidadBoosters() < 5
-    ) {
-      throw new Error(
-        "Para realizar un envío necesitás seleccionar al menos 5 boosters."
-      );
     }
 
     const entrega = obtenerDatosFormularioEntrega();
