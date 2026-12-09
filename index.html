@@ -2161,6 +2161,42 @@ function cambiarZonaMoto() {
     localidades.map(item =>
       `<option value="${escaparAtributo(item)}">${escaparHTML(item)}</option>`
     ).join("");
+
+  actualizarCostoMoto();
+}
+
+// Mostrar el precio del envío según la zona y localidad elegidas.
+function actualizarCostoMoto() {
+  const zona = valor("motoZona");
+  const localidad = valor("motoLocalidad");
+  const contenedor = document.getElementById("costoEnvioMoto");
+
+  if (!contenedor) return;
+
+  if (!zona || !localidad) {
+    contenedor.className = "mensaje info";
+    contenedor.innerHTML =
+      "Seleccioná la zona y la localidad para consultar el costo del envío.";
+    return;
+  }
+
+  const tarifa = tarifasMoto.find(function(t) {
+    return (
+      normalizar(t.zona) === normalizar(zona) &&
+      normalizar(t.localidad) === normalizar(localidad)
+    );
+  });
+
+  if (!tarifa) {
+    contenedor.className = "mensaje error";
+    contenedor.textContent =
+      "No encontramos el costo del envío para esa localidad.";
+    return;
+  }
+
+  contenedor.className = "mensaje exito";
+  contenedor.innerHTML =
+    `<strong>Costo del envío por moto: ${formatearMoneda(tarifa.precio)}</strong>`;
 }
 
 /* =========================================================
@@ -2296,7 +2332,7 @@ function formularioMoto() {
 
       <div class="campo">
         <label for="motoLocalidad">Localidad</label>
-        <select id="motoLocalidad">
+        <select id="motoLocalidad" onchange="actualizarCostoMoto()">
           <option value="">Primero seleccioná una zona</option>
         </select>
       </div>
@@ -2322,9 +2358,8 @@ function formularioMoto() {
 
     ${
       zonas.length
-        ? `<div class="mensaje info">
-             Seleccioná la zona y la localidad para consultar la tarifa correspondiente.
-             El costo se calcula desde la tabla de tarifas de Charmarket.
+        ? `<div class="mensaje info" id="costoEnvioMoto">
+             Seleccioná la zona y la localidad para consultar el costo del envío.
            </div>`
         : `<div class="mensaje error">
              No se pudieron cargar las zonas de envío por moto.
