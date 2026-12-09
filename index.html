@@ -654,7 +654,48 @@
     margin: 5px 0 12px;
   }
 
-  .producto-info button { margin-top: auto; }
+  /* CONTROLES DE CANTIDAD EN LAS TARJETAS */
+  .producto-info .producto-controles {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    margin-top: auto;
+    padding-top: 14px;
+  }
+
+  .producto-controles button {
+    width: 38px;
+    height: 38px;
+    border: 1px solid var(--naranja);
+    border-radius: 9px;
+    background: #fff5ed;
+    color: var(--naranja-oscuro);
+    font-size: 23px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: .2s;
+  }
+
+  .producto-controles button:hover:not(:disabled) {
+    background: var(--naranja);
+    color: white;
+  }
+
+  .producto-controles button:disabled {
+    opacity: .35;
+    cursor: not-allowed;
+  }
+
+  .producto-cantidad {
+    min-width: 25px;
+    text-align: center;
+    font-size: 19px;
+    font-weight: 800;
+    color: var(--texto);
+  }
 
   .barra-puntos {
     display: flex;
@@ -1804,6 +1845,7 @@ async function cargarDatosProductos() {
   }
 }
 
+
 function renderizarProductos() {
   const grid = document.getElementById("productosGrid");
 
@@ -1823,6 +1865,13 @@ function renderizarProductos() {
     const stock = producto.stock;
     const imagen = producto.imagen;
 
+    // Consultar cuántas unidades ya seleccionó el usuario.
+    const itemCarrito = carrito.find(
+      item => item.nombre === nombre
+    );
+
+    const cantidad = itemCarrito ? itemCarrito.cantidad : 0;
+
     const tarjeta = document.createElement("div");
     tarjeta.className = "producto";
 
@@ -1832,24 +1881,46 @@ function renderizarProductos() {
         alt="${escaparAtributo(nombre)}"
         loading="lazy"
       >
+
       <div class="producto-info">
         <h3>${escaparHTML(nombre)}</h3>
-        <div class="producto-precio">${formatearNumero(puntos)} puntos</div>
-        <div class="producto-stock">Stock disponible: ${formatearNumero(stock)}</div>
-        <button
-          class="btn-principal"
-          type="button"
-          onclick="agregarAlCarrito(${indice})"
-          ${stock <= 0 ? "disabled" : ""}
-        >
-          ${stock <= 0 ? "Sin stock" : "Agregar"}
-        </button>
+
+        <div class="producto-precio">
+          ${formatearNumero(puntos)} puntos
+        </div>
+
+        <div class="producto-stock">
+          ${stock > 0
+            ? `Stock disponible: ${formatearNumero(stock)}`
+            : "Sin stock"}
+        </div>
+
+        <div class="producto-controles">
+          <button
+            type="button"
+            aria-label="Quitar una unidad"
+            onclick="modificarCantidad('${escaparAtributo(nombre)}', -1)"
+            ${cantidad <= 0 ? "disabled" : ""}
+          >−</button>
+
+          <span class="producto-cantidad">
+            ${cantidad}
+          </span>
+
+          <button
+            type="button"
+            aria-label="Agregar una unidad"
+            onclick="agregarAlCarrito(${indice})"
+            ${stock <= cantidad ? "disabled" : ""}
+          >+</button>
+        </div>
       </div>
     `;
 
     grid.appendChild(tarjeta);
   });
 }
+
 
 /* =========================================================
    CARRITO
@@ -1883,6 +1954,7 @@ function agregarAlCarrito(indice) {
   }
 
   renderizarCarrito();
+  renderizarProductos();
 }
 
 function modificarCantidad(nombre, cambio) {
@@ -1901,6 +1973,7 @@ function modificarCantidad(nombre, cambio) {
   }
 
   renderizarCarrito();
+  renderizarProductos();
 }
 
 function renderizarCarrito() {
