@@ -3024,7 +3024,14 @@ function mostrarConfirmacionPedido(respuesta) {
         Alias: <strong>${escaparHTML(transferencia.alias || "")}</strong><br>
         CBU: ${escaparHTML(transferencia.cbu || "")}<br>
         CUIT: ${escaparHTML(transferencia.cuit || "")}<br>
-        WhatsApp: ${escaparHTML(transferencia.whatsapp || "")}
+        WhatsApp: ${escaparHTML(transferencia.whatsapp || "")}<br><br>
+        
+        <a href="https://wa.me/5491130822897?text=${mensajeWhatsApp}"
+           target="_blank"
+           rel="noopener noreferrer"
+           class="boton-whatsapp">
+          Enviar comprobante de pago por WhatsApp
+        </a>
       </div>
     `;
   }
