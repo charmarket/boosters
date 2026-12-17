@@ -3012,6 +3012,10 @@ function mostrarConfirmacionPedido(respuesta) {
   if (metodo === "MOTO") {
     const transferencia = respuesta.transferencia || {};
 
+    const mensajeWhatsApp = encodeURIComponent(
+      `Hola, te envío el comprobante de pago del pedido ${numeroPedido} de Charmarket.`
+    );
+
     contenido += `
       <div class="datos-transferencia">
         <strong>Envío por moto</strong><br>
