@@ -1103,8 +1103,36 @@
 .ranking-semanal .ranking-contenido {
   padding: 6px 0 !important;
 }
-    
-    
+
+
+/* BOTÓN PARA ENVIAR DATOS POR WHATSAPP */
+.btn-whatsapp {
+  display: block;
+  width: 100%;
+  margin-top: 18px;
+  padding: 15px;
+  border: none;
+  border-radius: 10px;
+  background: #25D366;
+  color: white;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background .2s;
+}
+
+.btn-whatsapp:hover {
+  background: #1da851;
+}
+
+.btn-whatsapp-ayuda {
+  margin-top: 9px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--gris);
+  line-height: 1.5;
+}
+   
   </style>
 </head>
 
@@ -1599,6 +1627,7 @@ let metodoEntregaSeleccionado = "";
 let tarifasMoto = [];
 let pedidoEnProceso = false;
 let datosEntrega = {};
+let datosWhatsAppEnviados = false;
 
 /* =========================================================
    NAVEGACIÓN
@@ -2003,6 +2032,7 @@ function agregarAlCarrito(indice) {
     });
   }
 
+  invalidarEnvioWhatsApp();
   renderizarCarrito();
   renderizarProductos();
 }
@@ -2022,6 +2052,7 @@ function modificarCantidad(nombre, cambio) {
     item.cantidad = nuevaCantidad;
   }
 
+  invalidarEnvioWhatsApp();
   renderizarCarrito();
   renderizarProductos();
 }
@@ -2212,6 +2243,8 @@ function cambiarMetodoEntrega() {
 
   metodoEntregaSeleccionado = seleccionado.value;
   datosEntrega = {};
+  datosWhatsAppEnviados = false;
+  actualizarBloqueoConfirmacion();
 
   const formulario = document.getElementById("formularioEntrega");
   const mensaje = document.getElementById("mensajeEntrega");
@@ -2367,6 +2400,8 @@ function formularioMoto() {
            </div>`
     }
   `;
+
+  agregarBotonWhatsApp();
 }
 
 /* =========================================================
@@ -2446,6 +2481,8 @@ function formularioCorreoArgentino() {
       El costo se informará una vez coordinado el despacho.
     </div>
   `;
+
+  agregarBotonWhatsApp();
 }
 
 function cambiarDestinoCorreo() {
@@ -2525,7 +2562,178 @@ function formularioAndreani() {
       Una vez confirmado, se coordinará el despacho por Andreani.
     </div>
   `;
+
+  agregarBotonWhatsApp();
 }
+
+/* =========================================================
+   ENVÍO DE DATOS AL WHATSAPP DEL VENDEDOR
+========================================================= */
+
+function requiereWhatsApp() {
+  return [
+    "MOTO",
+    "CORREO_ARGENTINO",
+    "ANDREANI"
+  ].includes(metodoEntregaSeleccionado);
+}
+
+function actualizarBloqueoConfirmacion() {
+  const boton = document.getElementById("btnConfirmarPedido");
+
+  if (!boton) return;
+
+  boton.disabled =
+    requiereWhatsApp() && !datosWhatsAppEnviados;
+}
+
+function invalidarEnvioWhatsApp() {
+  if (!requiereWhatsApp()) return;
+
+  datosWhatsAppEnviados = false;
+  actualizarBloqueoConfirmacion();
+}
+
+function agregarBotonWhatsApp() {
+  const formulario = document.getElementById("formularioEntrega");
+
+  if (!formulario) return;
+
+  const boton = document.createElement("button");
+  boton.type = "button";
+  boton.className = "btn-whatsapp";
+  boton.textContent = "Enviar datos al WhatsApp del vendedor";
+  boton.onclick = enviarDatosWhatsApp;
+
+  const ayuda = document.createElement("div");
+  ayuda.className = "btn-whatsapp-ayuda";
+  ayuda.textContent =
+    "Una vez enviado el mensaje, volvé a esta página y presioná Confirmar pedido.";
+
+  formulario.appendChild(boton);
+  formulario.appendChild(ayuda);
+
+  formulario.oninput = invalidarEnvioWhatsApp;
+  formulario.onchange = invalidarEnvioWhatsApp;
+
+  actualizarBloqueoConfirmacion();
+}
+
+function enviarDatosWhatsApp() {
+  const mensajeEntrega = document.getElementById("mensajeEntrega");
+
+  try {
+    if (!usuarioActual) {
+      throw new Error("La sesión no está activa.");
+    }
+
+    if (!carrito.length) {
+      throw new Error("No hay boosters seleccionados.");
+    }
+
+    const entrega = obtenerDatosFormularioEntrega();
+
+    const nombreUsuario = [
+      usuarioActual.nombre,
+      usuarioActual.apellido
+    ].filter(Boolean).join(" ");
+
+    let mensaje = "";
+
+    mensaje += "Hola, vendedor de Charmarket.\n\n";
+    mensaje += "Te envío los datos de mi pedido de canje:\n\n";
+
+    mensaje += "DATOS DEL CLIENTE\n";
+    mensaje += "Nombre: " + nombreUsuario + "\n";
+    mensaje += "Método de entrega: " +
+      metodoEntregaSeleccionado.replace(/_/g, " ") + "\n";
+    mensaje += "Correo: " + (entrega.email || "No informado") + "\n";
+    mensaje += "Teléfono: " + (entrega.telefono || "No informado") + "\n";
+
+    if (entrega.nombre) {
+      mensaje += "Destinatario: " + entrega.nombre + "\n";
+    }
+
+    if (entrega.dni) {
+      mensaje += "DNI: " + entrega.dni + "\n";
+    }
+
+    mensaje += "\nDATOS DE ENTREGA\n";
+
+    if (metodoEntregaSeleccionado === "MOTO") {
+      mensaje += "Dirección: " + entrega.direccion + "\n";
+      mensaje += "Zona: " + entrega.zona + "\n";
+      mensaje += "Localidad: " + entrega.localidad + "\n";
+      mensaje += "Código postal: " + entrega.codigoPostal + "\n";
+
+      const tarifa = tarifasMoto.find(t =>
+        normalizar(t.zona) === normalizar(entrega.zona) &&
+        normalizar(t.localidad) === normalizar(entrega.localidad)
+      );
+
+      if (tarifa) {
+        mensaje += "Costo del envío: " +
+          formatearMoneda(tarifa.precio) + "\n";
+      }
+    }
+
+    if (
+      metodoEntregaSeleccionado === "CORREO_ARGENTINO" ||
+      metodoEntregaSeleccionado === "ANDREANI"
+    ) {
+      mensaje += "Tipo de entrega: " + entrega.destino + "\n";
+      mensaje += "Dirección o sucursal: " + entrega.direccion + "\n";
+      mensaje += "Localidad: " + entrega.localidad + "\n";
+      mensaje += "Provincia: " + entrega.provincia + "\n";
+      mensaje += "Código postal: " + entrega.codigoPostal + "\n";
+      mensaje += "Costo del envío: Pendiente de cotización\n";
+    }
+
+    mensaje += "\nDETALLE DEL CANJE\n";
+
+    carrito.forEach((item, indice) => {
+      mensaje +=
+        (indice + 1) + ". " +
+        item.nombre +
+        " x " + item.cantidad +
+        " = " +
+        formatearNumero(item.puntos * item.cantidad) +
+        " puntos\n";
+    });
+
+    mensaje += "\nTOTAL DE PUNTOS: " +
+      formatearNumero(calcularTotalCarrito()) + "\n";
+
+    mensaje += "\nEste pedido todavía debe ser confirmado en Charmarket.";
+    mensaje += "\nMuchas gracias.";
+
+    const telefonoVendedor = "5491130822897";
+
+    const url =
+      "https://wa.me/" +
+      telefonoVendedor +
+      "?text=" +
+      encodeURIComponent(mensaje);
+
+    window.open(url, "_blank");
+
+    datosWhatsAppEnviados = true;
+    actualizarBloqueoConfirmacion();
+
+    mostrarMensaje(
+      mensajeEntrega,
+      "Se abrió WhatsApp con los datos preparados. Enviá el mensaje y luego volvé a Charmarket para confirmar tu pedido.",
+      "info"
+    );
+
+  } catch (error) {
+    mostrarMensaje(
+      mensajeEntrega,
+      error.message || "No se pudieron preparar los datos para WhatsApp.",
+      "error"
+    );
+  }
+}  
 
 /* =========================================================
    DATOS DE ENTREGA
@@ -2693,6 +2901,12 @@ async function confirmarPedido() {
       throw new Error("El carrito está vacío.");
     }
 
+    if (requiereWhatsApp() && !datosWhatsAppEnviados) {
+      throw new Error(
+        "Primero tenés que enviar los datos al WhatsApp del vendedor."
+      );
+    } 
+
     const entrega = obtenerDatosFormularioEntrega();
 
     if (calcularTotalCarrito() > puntosActuales) {
@@ -2760,8 +2974,8 @@ async function confirmarPedido() {
     );
   } finally {
     pedidoEnProceso = false;
-    boton.disabled = false;
     boton.textContent = "Confirmar pedido";
+    actualizarBloqueoConfirmacion();
   }
 }
 
