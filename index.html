@@ -1363,7 +1363,7 @@
         type="button"
         onclick="consultarHistorial()"
       >
-        Mi historial de recompensas
+        Historial de mis pedidos
       </button>
     </div>
 
@@ -1519,13 +1519,13 @@
 
   <section class="panel oculto" id="seccionHistorial">
 
-    <h2 class="titulo-seccion">Mi historial de recompensas</h2>
+    <h2 class="titulo-seccion">Historial de mis pedidos</h2>
     <p class="subtitulo-seccion">
       Consultá el estado de tus pedidos y canjes.
     </p>
 
     <div id="contenidoHistorial">
-      Consultando tu historial de recompensas...
+      Consultando tu historial de pedidos...
     </div>
 
     <button
@@ -2916,7 +2916,7 @@ function mostrarConfirmacionPedido(respuesta) {
 }
 
 /* =========================================================
-   HISTORIAL DE RECOMPENSAS
+   HISTORIAL DE PEDIDOS
 ========================================================= */
 
 async function consultarHistorial() {
@@ -2928,7 +2928,7 @@ async function consultarHistorial() {
   mostrarSeccion("seccionHistorial");
 
   const contenedor = document.getElementById("contenidoHistorial");
-  contenedor.innerHTML = "Consultando tu historial de recompensas...";
+  contenedor.innerHTML = "Consultando tu historial de pedidos...";
 
   try {
     const respuesta = await llamarAPI({
