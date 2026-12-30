@@ -715,6 +715,12 @@
     font-size: 20px;
   }
 
+  .botones-historial {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }  
+
   /* CARRITO */
 
   .carrito-item {
@@ -1358,13 +1364,25 @@
         <strong id="puntosDisponibles">0</strong>
       </div>
 
-      <button
-        class="btn-secundario"
-        type="button"
-        onclick="consultarHistorial()"
-      >
-        Historial de mis pedidos
-      </button>
+      <div class="botones-historial">
+
+        <button
+          class="btn-secundario"
+          type="button"
+          onclick="alert('El historial de participación estará disponible próximamente.')"
+        >
+          Historial de participación
+        </button>
+
+        <button
+          class="btn-secundario"
+          type="button"
+          onclick="consultarHistorial()"
+        >
+          Historial de mis pedidos
+        </button>
+
+      </div>
     </div>
 
     <div id="mensajeProductos"></div>
