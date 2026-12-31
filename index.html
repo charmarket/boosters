@@ -1369,7 +1369,7 @@
         <button
           class="btn-secundario"
           type="button"
-          onclick="alert('El historial de participación estará disponible próximamente.')"
+          onclick="consultarHistorialParticipacion()"
         >
           Historial de participación
         </button>
@@ -1557,6 +1557,31 @@
 
   </section>
 
+  <!-- HISTORIAL DE PARTICIPACIÓN -->
+
+  <section class="panel oculto" id="seccionHistorialParticipacion">
+
+    <h2 class="titulo-seccion">Historial de participación</h2>
+
+    <p class="subtitulo-seccion">
+      Consultá tus resultados de participación por mes y año.
+    </p>
+
+    <div id="contenidoHistorialParticipacion">
+      Consultando tu historial de participación...
+    </div>
+
+    <button
+      class="btn-secundario"
+      type="button"
+      onclick="cerrarHistorialParticipacion()"
+      style="margin-top:20px"
+    >
+      Volver a mis boosters
+    </button>
+
+  </section>
+
 </main>
 
 <footer>
@@ -1631,7 +1656,7 @@
    CONFIGURACIÓN GENERAL
 ========================================================= */
 
-const API_URL = "https://script.google.com/macros/s/AKfycbxzubMyJ51zMTIV-1ugBsX6RbDDkxn9IBvyu4MSFrTUlahdNrEOH9CHBg97CJl7qu7ExQ/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbzIzwxMB7bSdOSaxq6_-XVSoXHaX-J3Un3rtiXzHAo_-o6s6ayit5pWTf3mq9cOW3Nq/exec";
 
 const URL_TOP100 = "https://drive.google.com/file/d/1Wp4xBSmaHsFjyJ1Y0TLArC1JgB4bNmgW/view";
 const URL_TOP10 = "https://drive.google.com/file/d/1loYR8QVkOcNcHv4tLcm-h14hAlGkuVpx/view";
@@ -1658,7 +1683,8 @@ function mostrarSeccion(id) {
     "seccionProductos",
     "seccionEntrega",
     "seccionConfirmacion",
-    "seccionHistorial"
+    "seccionHistorial",
+    "seccionHistorialParticipacion"
   ];
 
   secciones.forEach(seccion => {
@@ -1687,7 +1713,12 @@ function actualizarPasos(seccion) {
 
   let actual = 1;
 
-  if (seccion === "seccionProductos" || seccion === "seccionHistorial") actual = 2;
+  if (
+    seccion === "seccionProductos" ||
+    seccion === "seccionHistorial" ||
+    seccion === "seccionHistorialParticipacion"
+  ) actual = 2;
+  
   if (seccion === "seccionEntrega") actual = 3;
   if (seccion === "seccionConfirmacion") actual = 4;
 
@@ -1718,6 +1749,7 @@ function volverAlInicio() {
   document.getElementById("mensajeConfirmacion").textContent =
     "Tu pedido fue registrado correctamente.";
   document.getElementById("contenidoHistorial").innerHTML = "";
+  document.getElementById("contenidoHistorialParticipacion").innerHTML = "";
 
   document.querySelectorAll('input[name="metodoEntrega"]').forEach(r => {
     r.checked = false;
@@ -2972,6 +3004,50 @@ async function consultarHistorial() {
   }
 }
 
+// NUEVA FUNCIÓN: HISTORIAL DE PARTICIPACIÓN  
+
+async function consultarHistorialParticipacion() {
+
+  if (!usuarioActual) {
+    alert("Primero tenés que ingresar tus datos.");
+    return;
+  }
+
+  mostrarSeccion("seccionHistorialParticipacion");
+
+  const contenedor = document.getElementById(
+    "contenidoHistorialParticipacion"
+  );
+
+  contenedor.innerHTML = "Consultando tu historial de participación...";
+
+  try {
+
+    const respuesta = await llamarAPI({
+      action: "obtenerHistorialParticipacion",
+      nombre: usuarioActual.nombre,
+      apellido: usuarioActual.apellido
+    });
+
+    if (!respuesta || respuesta.error || respuesta.ok !== true) {
+      throw new Error(
+        respuesta?.error || "No se pudo consultar tu historial de participación."
+      );
+    }
+
+    renderizarHistorialParticipacion(respuesta);
+
+  } catch (error) {
+
+    contenedor.innerHTML = `
+      <div class="mensaje error">
+        ${escaparHTML(error.message || "No se pudo consultar tu historial.")}
+      </div>
+    `;
+
+  }
+}  
+
 function renderizarHistorial(respuesta) {
   const contenedor = document.getElementById("contenidoHistorial");
   const pedidos = Array.isArray(respuesta.pedidos) ? respuesta.pedidos : [];
@@ -3074,6 +3150,114 @@ function renderizarHistorial(respuesta) {
 function cerrarHistorial() {
   mostrarSeccion("seccionProductos");
 }
+
+
+function renderizarHistorialParticipacion(respuesta) {
+
+  const contenedor = document.getElementById(
+    "contenidoHistorialParticipacion"
+  );
+
+  const periodos = Array.isArray(respuesta.periodos)
+    ? respuesta.periodos
+    : [];
+
+  if (!periodos.length) {
+    contenedor.innerHTML = `
+      <p>Todavía no tenés resultados de participación registrados.</p>
+    `;
+    return;
+  }
+
+  let opciones = "";
+  let resultados = "";
+
+  periodos.forEach((periodo, indice) => {
+
+    const datos = periodo.resultados || {};
+
+    opciones += `
+      <option value="${indice}">
+        ${escaparHTML(periodo.nombre)}
+      </option>
+    `;
+
+    resultados += `
+      <div
+        id="resultadoPeriodoParticipacion-${indice}"
+        style="display:${indice === 0 ? "block" : "none"}"
+      >
+
+        <div class="historial-item">
+
+          <p>
+            <strong>Mecánica 1:</strong>
+            ${escaparHTML(datos.mecanica1 || "—")}
+          </p>
+
+          <p>
+            <strong>Mecánica 2:</strong>
+            ${escaparHTML(datos.mecanica2 || "—")}
+          </p>
+
+          <p>
+            <strong>2do y 3er puesto:</strong>
+            ${escaparHTML(datos.segundoTercerPuesto || "—")}
+          </p>
+
+          <p>
+            <strong>Top 10:</strong>
+            ${escaparHTML(datos.top10 || "—")}
+          </p>
+
+          <p>
+            <strong>Boosters rotulados:</strong>
+            ${escaparHTML(datos.boostersRotulados || "—")}
+          </p>
+
+        </div>
+
+      </div>
+    `;
+
+  });
+
+  contenedor.innerHTML = `
+    <label for="selectorPeriodoParticipacion">
+      Seleccioná el mes y año:
+    </label>
+
+    <select
+      id="selectorPeriodoParticipacion"
+      class="campo"
+      onchange="mostrarPeriodoHistorialParticipacion(this.value)"
+      style="width:100%; margin:10px 0 20px"
+    >
+      ${opciones}
+    </select>
+
+    ${resultados}
+  `;
+
+}
+
+function mostrarPeriodoHistorialParticipacion(indice) {
+
+  const periodos = document.querySelectorAll(
+    '[id^="resultadoPeriodoParticipacion-"]'
+  );
+
+  periodos.forEach((elemento, posicion) => {
+    elemento.style.display =
+      posicion === Number(indice) ? "block" : "none";
+  });
+
+}
+
+function cerrarHistorialParticipacion() {
+  mostrarSeccion("seccionProductos");
+}
+  
 
 /* =========================================================
    COMUNICACIÓN CON APPS SCRIPT
