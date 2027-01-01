@@ -1387,6 +1387,8 @@
 
     <div id="mensajeProductos"></div>
 
+    <div id="boostersRotuladosInfo"></div>
+
     <div class="productos-grid" id="productosGrid"></div>
 
     <div class="panel">
@@ -1656,7 +1658,7 @@
    CONFIGURACIÓN GENERAL
 ========================================================= */
 
-const API_URL = "https://script.google.com/macros/s/AKfycbxIzp0nt8ekLfZ2SOcn7_Gx4DxNtOSVRX17_qS1UDiUJHvNX6_s0ojk39Q6W2U1HsnPBA/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycby9CWU4hjLu43tEW-lIYqt75tLvptL6nZusfabwlxPxDc_te64SdT7BCAkGXZvDaZCiBQ/exec";
 
 const URL_TOP100 = "https://drive.google.com/file/d/1Wp4xBSmaHsFjyJ1Y0TLArC1JgB4bNmgW/view";
 const URL_TOP10 = "https://drive.google.com/file/d/1loYR8QVkOcNcHv4tLcm-h14hAlGkuVpx/view";
@@ -1667,6 +1669,7 @@ let usuarioActual = null;
 let puntosActuales = 0;
 let productosDisponibles = [];
 let carrito = [];
+let boostersRotuladosActuales = [];  
 let metodoEntregaSeleccionado = "";
 let tarifasMoto = [];
 let pedidoEnProceso = false;
@@ -1733,6 +1736,7 @@ function volverAlInicio() {
   puntosActuales = 0;
   productosDisponibles = [];
   carrito = [];
+  boostersRotuladosActuales = [];
   metodoEntregaSeleccionado = "";
   tarifasMoto = [];
   datosEntrega = {};
@@ -1742,6 +1746,7 @@ function volverAlInicio() {
   document.getElementById("apellido").value = "";
   document.getElementById("mensajeIngreso").innerHTML = "";
   document.getElementById("mensajeProductos").innerHTML = "";
+  document.getElementById("boostersRotuladosInfo").innerHTML = "";
   document.getElementById("mensajeEntrega").innerHTML = "";
   document.getElementById("formularioEntrega").innerHTML = "";
   document.getElementById("resumenEntrega").innerHTML = "";
@@ -1834,6 +1839,23 @@ async function consultarPuntos() {
       throw new Error(respuesta?.error || "No se pudo consultar tus puntos.");
     }
 
+    const respuestaBoosters = await llamarAPI({
+      action: "obtenerBoostersRotuladosAsignados",
+      nombre: nombre,
+      apellido: apellido
+    });
+
+    if (!respuestaBoosters || respuestaBoosters.error) {
+      throw new Error(
+        respuestaBoosters?.error ||
+        "No se pudieron consultar tus boosters rotulados."
+      );
+    }
+
+    const boostersRotulados = Array.isArray(respuestaBoosters.boosters)
+      ? respuestaBoosters.boosters
+      : [];
+
     
 const puntos = Number(respuesta.puntos);
 
@@ -1875,7 +1897,7 @@ const horaMinuto = new Intl.DateTimeFormat("es-AR", {
 const [hora, minutos] = horaMinuto.split(":").map(Number);
 
 const periodoHabilitado =
-  (dia === 01 && (hora > 18 || (hora === 18 && minutos >= 30))) ||
+  (dia === 01 && (hora > 18 || (hora === 18 && minutos >= 00))) ||
   (dia >= 02 && dia <= 05);
 
 // Los dos usuarios autorizados pueden continuar cualquier día.
@@ -1883,7 +1905,7 @@ const periodoHabilitado =
 if (!usuarioSinRestriccion && !periodoHabilitado) {
   mostrarMensaje(
     mensaje,
-    "El período de canje está habilitado desde el día 01 a las 18:30 hs hasta el día 05 a las 23:59 hs.",
+    "El período de canje está habilitado desde el día 01 a las 18:00 hs hasta el día 05 a las 23:59 hs.",
     "error"
   );
   return;
@@ -1899,6 +1921,9 @@ usuarioActual = {
 };
 
 puntosActuales = puntos;
+boostersRotuladosActuales = boostersRotulados;
+
+renderizarBoostersRotulados();    
 
 document.getElementById("puntosDisponibles").textContent =
   formatearNumero(puntosActuales);
@@ -1906,13 +1931,27 @@ document.getElementById("puntosDisponibles").textContent =
 carrito = [];
 renderizarCarrito();
 
-await Promise.all([
-  cargarDatosProductos(),
-  cargarTarifasMoto()
-]);
+// Si tiene puntos, mantiene la carga normal del catálogo.
+// Si no tiene puntos ni rotulados, conserva el comportamiento actual.
+if (puntosActuales > 0 || !boostersRotuladosActuales.length) {
 
-if (!productosDisponibles.length) {
-  throw new Error("No hay boosters disponibles para mostrar en este momento.");
+  await Promise.all([
+    cargarDatosProductos(),
+    cargarTarifasMoto()
+  ]);
+
+  if (!productosDisponibles.length) {
+    throw new Error("No hay boosters disponibles para mostrar en este momento.");
+  }
+
+} else {
+
+  // Si tiene rotulados pero cero puntos, no necesita el catálogo.
+  productosDisponibles = [];
+
+  document.getElementById("productosGrid").innerHTML = "";
+
+  await cargarTarifasMoto();
 }
 
 mostrarSeccion("seccionProductos");
@@ -2149,6 +2188,44 @@ function renderizarCarrito() {
     `Total: ${formatearNumero(calcularTotalCarrito())} puntos`;
 }
 
+/* =========================================================
+   MOSTRAR BOOSTERS ROTULADOS ASIGNADOS
+========================================================= */
+
+function renderizarBoostersRotulados() {
+  const contenedor = document.getElementById("boostersRotuladosInfo");
+
+  contenedor.innerHTML = "";
+
+  if (!boostersRotuladosActuales.length) {
+    return;
+  }
+
+  const titulo = document.createElement("h3");
+  titulo.textContent = "Boosters rotulados asignados";
+
+  const descripcion = document.createElement("p");
+  descripcion.textContent =
+    "Estos boosters fueron asignados por el vendedor y no descuentan tus puntos.";
+
+  contenedor.appendChild(titulo);
+  contenedor.appendChild(descripcion);
+
+  boostersRotuladosActuales.forEach(function(item) {
+    const fila = document.createElement("div");
+
+    fila.style.padding = "10px";
+    fila.style.marginBottom = "8px";
+    fila.style.border = "1px solid #ddd";
+    fila.style.borderRadius = "8px";
+
+    fila.textContent =
+      item.cantidad + " x " + item.booster;
+
+    contenedor.appendChild(fila);
+  });
+} 
+
 function calcularTotalCarrito() {
   return carrito.reduce(
     (total, item) => total + item.puntos * item.cantidad,
@@ -2168,7 +2245,9 @@ function calcularCantidadBoosters() {
 ========================================================= */
 
 function continuarEntrega() {
-  if (!carrito.length) {
+
+  // No permitir avanzar si no tiene productos ni boosters rotulados.
+  if (!carrito.length && !boostersRotuladosActuales.length) {
     alert("Primero tenés que seleccionar al menos un booster.");
     return;
   }
@@ -2180,11 +2259,38 @@ function continuarEntrega() {
     return;
   }
 
+  const cantidadRotulados = boostersRotuladosActuales.reduce(
+    function(total, item) {
+      return total + Number(item.cantidad);
+    },
+    0
+  );
+
+  const cantidadTotal =
+    calcularCantidadBoosters() + cantidadRotulados;
+
+  let detalleRotulados = "";
+
+  if (boostersRotuladosActuales.length) {
+    detalleRotulados = `
+      <div style="margin-top:12px">
+        <strong>Boosters rotulados asignados:</strong>
+        <ul>
+          ${boostersRotuladosActuales.map(function(item) {
+            return `<li>${formatearNumero(item.cantidad)} x ${escaparHTML(item.booster)}</li>`;
+          }).join("")}
+        </ul>
+        <small>Estos productos no descuentan puntos.</small>
+      </div>
+    `;
+  }
+
   document.getElementById("resumenEntrega").innerHTML = `
     <div class="barra-puntos">
-      <div>Boosters seleccionados: <strong>${calcularCantidadBoosters()}</strong></div>
+      <div>Boosters seleccionados: <strong>${cantidadTotal}</strong></div>
       <div>Total del canje: <strong>${formatearNumero(total)} puntos</strong></div>
       <div>Saldo restante: <strong>${formatearNumero(puntosActuales - total)} puntos</strong></div>
+      ${detalleRotulados}
     </div>
   `;
 
@@ -2805,8 +2911,10 @@ async function confirmarPedido() {
       throw new Error("Seleccioná un método de entrega.");
     }
 
-    if (!carrito.length) {
-      throw new Error("El carrito está vacío.");
+    if (!carrito.length && !boostersRotuladosActuales.length) {
+      throw new Error(
+        "No tenés productos seleccionados ni boosters rotulados asignados."
+      );
     }
 
     if (requiereWhatsApp() && !datosWhatsAppEnviados) {
@@ -2891,8 +2999,8 @@ async function confirmarPedido() {
 function mostrarConfirmacionPedido(respuesta) {
   const numeroPedido = respuesta.idPedido || "";
   const metodo = respuesta.metodo || metodoEntregaSeleccionado;
-  const totalPuntos = Number(respuesta.totalPuntos || calcularTotalCarrito());
-  const cantidad = Number(respuesta.cantidad || calcularCantidadBoosters());
+  const totalPuntos = Number(respuesta.totalPuntos ?? calcularTotalCarrito());
+  const cantidad = Number(respuesta.cantidad ?? calcularCantidadBoosters());
 
   document.getElementById("mensajeConfirmacion").textContent =
     "Tu pedido fue registrado correctamente. Guardá el número de pedido para cualquier consulta.";
